@@ -1,3 +1,5 @@
+;;; init-utils.el --- Utility functions  -*- lexical-binding: t -*-
+
 ;;; Toggle window split
 ;;  ===================
 

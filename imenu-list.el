@@ -1,4 +1,4 @@
-;;; imenu-list.el --- Show imenu entries in a separate buffer
+;;; imenu-list.el --- Show imenu entries in a separate buffer  -*- lexical-binding: nil -*-
 
 ;; Copyright (C) 2015-2021 Bar Magal & Contributors
 

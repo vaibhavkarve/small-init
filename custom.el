@@ -1,3 +1,4 @@
+;;; custom.el --- Settings saved by Customize  -*- lexical-binding: t -*-
 (custom-set-variables
  ;; custom-set-variables was added by Custom.
  ;; If you edit it by hand, you could mess it up, so be careful.
@@ -120,13 +121,15 @@
 	       tramp tree-sitter tree-sitter-langs treesit treesit-auto
 	       use-package vdiff vterm which-key yaml yaml-mode yasnippet
 	       yasnippet-snippets))
+ '(package-vc-selected-packages
+   '((copilot-chat :url "https://github.com/chep/copilot-chat.el")
+     (flymake-mypy :url "https://github.com/com4/flymake-mypy")))
  '(python-flymake-command '("pyright"))
  '(python-shell-virtualenv-root ".venv/")
  '(pyvenv-tracking-mode t)
  '(safe-local-variable-values
    '((lisp-indent-local-overrides (cond . 0) (interactive . 0))
      (just-indent-offset . 4)))
- '(venv-location "/Users/vaibhav/.venvs/")
  '(warning-suppress-log-types '((comp) (comp)))
  '(warning-suppress-types '((comp))))
 (custom-set-faces

@@ -1,4 +1,4 @@
-;;; init.el --- Vaibhav's init.el file
+;;; init.el --- Vaibhav's init.el file  -*- lexical-binding: t -*-
 
 ;; Author: Vaibhav Karve
 
@@ -38,12 +38,13 @@
 
 ;; (load-file "~/.emacs.d/init-experimental.el")
 (load-file "~/.emacs.d/imenu-list.el")
+(load-file "~/.emacs.d/init-home.el")  ;; Project dashboard.
 
 (put 'upcase-region 'disabled nil)
 (put 'narrow-to-region 'disabled nil)
 (put 'downcase-region 'disabled nil)
 
 
-(message (format "Finished loading %s" (f-this-file)))
+(message "Finished loading %s" load-file-name)
 (provide 'init.el)
 ;;; init.el ends here

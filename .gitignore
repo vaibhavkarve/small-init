@@ -13,3 +13,12 @@ url/
 
 # Specific files
 recentf
+
+# Packages and compiled grammars
+quelpa/
+tree-sitter/*.so
+tramp
+
+# agent-shell session history
+agent/
+agent-shell/

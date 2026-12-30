@@ -1,4 +1,4 @@
-;;; init-main.el --- My main init file.
+;;; init-main.el --- My main init file.  -*- lexical-binding: t -*-
 
 ;; Author: Vaibhav Karve
 
@@ -19,41 +19,16 @@
 (setq package-archives
       '(("gnu" . "https://elpa.gnu.org/packages/")
 	("nongnu" . "https://elpa.nongnu.org/nongnu/")
-	("melpa" . "http://melpa.org/packages/")
-	("melpa-stable" . "http://stable.melpa.org/packages/")
-	("org-elpa" . "https://orgmode.org/elpa/")))
+	("melpa" . "https://melpa.org/packages/")))
 
 (package-initialize)
 
-;; Quelpa installation
-;; ===================
-;; The following command boostraps quelpa.
-(unless (package-installed-p 'quelpa)
-  (with-temp-buffer
-    (url-insert-file-contents "https://raw.githubusercontent.com/quelpa/quelpa/master/quelpa.el")
-    (eval-buffer)
-    (quelpa-self-upgrade)))
-;; Next, we install quelpa-use-package, which installs use-package as a dependency.
-(quelpa
- '(quelpa-use-package
-   :fetcher git
-   :url "https://github.com/quelpa/quelpa-use-package.git"))
-(require 'quelpa-use-package)
-
-;; Independent install of use-package (TODO: Can this section be removed?)
-;; ==================================
-(eval-and-compile
-  (setq
-   ;; Makes sure to download new packages if they aren't already downloaded
-   use-package-always-ensure t
-    ;; Package install logging. Packages break, it's nice to know why.
-   use-package-verbose t
-   use-package-expand-minimally t
-   package-check-signature nil))
-(eval-when-compile (require 'use-package))
-
-(require 'use-package-ensure)
-(setq use-package-always-ensure t)
+;; `use-package' is built in. Download missing packages automatically. Packages
+;; that are only on GitHub use the built-in `:vc' keyword.
+(require 'use-package)
+(setq use-package-always-ensure t
+      use-package-verbose t
+      package-check-signature nil)
 
 
 ;;; Get environment variables such as $PATH from the system-wide environment
@@ -69,15 +44,12 @@
 ;;  ========================================
 
 
-;; `f.el' is a modern API for working with files and directories in
-;; Emacs.
-(use-package f)
-(defconst vk-home "/Users/vaibhav" "Home directory.")
-(defconst vk-emacs-dir (f-join vk-home ".emacs.d"))
-(defconst vk-org-dir (f-join vk-home "org"))
-(defconst vk-gtd (f-join vk-org-dir "gtd.org"))
-(defconst vk-journal-dir (f-join vk-org-dir "journal"))
-(defconst vk-roam-dir (f-join vk-org-dir "roam"))
+(defconst vk-home (expand-file-name "~") "Home directory.")
+(defconst vk-emacs-dir (expand-file-name user-emacs-directory))
+(defconst vk-org-dir (expand-file-name "org" vk-home))
+(defconst vk-gtd (expand-file-name "gtd.org" vk-org-dir))
+(defconst vk-journal-dir (expand-file-name "journal" vk-org-dir))
+(defconst vk-roam-dir (expand-file-name "roam" vk-org-dir))
 
 
 ;;; Org-mode settings
@@ -96,16 +68,6 @@
 (setq org-todo-keywords
       '((sequence "NEXT(n)" "PROG(p)" "ZERO(z)" "REVIEW(r)" "WAITING(w)" "|" "DONE(d)")))
 
-
-
-(setq package-selected-packages
-      '(doom-themes
-	monokai-theme
-	delight
-	beacon
-	golden-ratio
-	neotree))
-(package-install-selected-packages)
 
 
 ;;; Theme and minimal UI
@@ -144,12 +106,11 @@
   (setq x-super-keysym 'meta))
 
 
-(use-package s)  ;; A string-manipulation library.
 (defun vk-show-path-environment-variable ()
   "Return the value of $PATH environment variable."
   (interactive)
   (let ((path-var (exec-path-from-shell-getenv "PATH")))
-    (print (s-split ":" path-var))))
+    (print (split-string path-var ":"))))
 
 
 ;; Fullscreen by default, as early as possible. This tiny window is not enough
@@ -159,7 +120,7 @@
 (tool-bar-mode 0)
 (tooltip-mode 0)
 (menu-bar-mode 0)
-(fset 'yes-or-no-p 'y-or-n-p)
+(setq use-short-answers t)
 (column-number-mode 1)
 (display-time-mode 1)
 (display-battery-mode 1)
@@ -208,7 +169,11 @@
    (css-mode . css-ts-mode)
    (python-mode . python-ts-mode)))
 
+;; Download and build missing tree-sitter grammars instead of asking.
+(setq treesit-auto-install-grammar 'always)
+
 (use-package python
+  :ensure nil
   :config
   ;; Remove guess indent python message
   (setq python-indent-guess-indent-offset-verbose nil))
@@ -357,11 +322,7 @@
 ;; split your window, split-window-vertically & go to another dired
 ;; directory. When you will press C to copy, the other dir in the split
 ;; pane will be the default destination.
-(require 'dired)
-(use-package dired
-  :disabled  ;; This package is not loading correctly.
-  :custom
-  (dired-dwim-target t "Useful for copying files from one folder to another."))
+(setq dired-dwim-target t)
 
 
 ;; We need something to manage the various projects we work on
@@ -489,8 +450,10 @@
 
 
 
-(require 'envrc)
-(add-hook 'change-major-mode-after-body-hook 'envrc-mode)
+;; Per-directory environments through direnv.
+(use-package envrc
+  :if (executable-find "direnv")
+  :hook (after-init . envrc-global-mode))
 
 (require 'eglot)
 
@@ -505,8 +468,7 @@
 (advice-add 'eglot-completion-at-point :around #'vk-eglot-capf-wrapper)
 
 
-(add-hook 'python-mode 'eglot-ensure)
-(add-hook 'python-ts-mode 'eglot-ensure)
+(add-hook 'python-base-mode-hook 'eglot-ensure)
 ;; Manuall specify the LSP server that Eglot is supposed to use.
 (add-to-list 'eglot-server-programs '(python-mode . ("pyright-langserver" "--stdio")))
 (add-to-list 'eglot-server-programs '(python-ts-mode . ("pyright-langserver" "--stdio")))
@@ -519,9 +481,7 @@
   :hook (eglot-managed-mode . flymake-ruff-load))
 
 (use-package flymake-mypy
-  :quelpa (flymake-mypy
-             :fetcher github
-             :repo "com4/flymake-mypy")
+  :vc (:url "https://github.com/com4/flymake-mypy" :rev :newest)
   :hook ((eglot-managed-mode . (lambda ()
 				 (when (derived-mode-p 'python-ts-mode)
 				   (flymake-mypy-enable))))))
@@ -533,27 +493,30 @@
 
 
 
-;; GitHub Copilot (using quelpa)
-(setq copilot-node-executable "/Users/vaibhav/.nvm/versions/node/v22.12.0/bin/node")
-(use-package copilot
-  :quelpa (copilot :fetcher github
-                   :repo "copilot-emacs/copilot.el"
-                   :branch "main"
-                   :files ("*.el"))
-  :custom
-  (copilot-indent-offset-warning-disable t))
-(add-hook 'prog-mode-hook 'copilot-mode)
-(define-key copilot-completion-map (kbd "<tab>") 'copilot-accept-completion)
-(define-key copilot-completion-map (kbd "TAB") 'copilot-accept-completion)
+;; GitHub Copilot. Run `M-x copilot-install-server' once per machine.
+(defun vk-copilot-if-installed ()
+  "Turn on `copilot-mode', but only if its language server is installed."
+  (when (and (require 'copilot nil t)
+             (ignore-errors (copilot-server-executable)))
+    (copilot-mode 1)))
 
-;; Copilot Chat
-(use-package copilot-chat)
+(use-package copilot
+  :custom
+  (copilot-indent-offset-warning-disable t)
+  :hook (prog-mode . vk-copilot-if-installed)
+  :bind (:map copilot-completion-map
+              ("<tab>" . copilot-accept-completion)
+              ("TAB" . copilot-accept-completion)))
+
+;; Copilot Chat is no longer on MELPA, so install it from GitHub.
+(use-package copilot-chat
+  :vc (:url "https://github.com/chep/copilot-chat.el" :rev :newest))
 
 (use-package string-inflection)
 
 
 (use-package editorconfig
-  :ensure t
+  :ensure nil
   :config
   (editorconfig-mode 1))
 
@@ -568,16 +531,10 @@
 ;;   (aidermacs-project-read-only-files '("ENTRY_POINT.md" "README.md" "docs/development/workflows.md" "docs/development/agents.md"))
 ;; )
 
-(use-package copilot-chat)
-
 
 ;; Agent-Shell is a native Emacs buffer to interact with LLM agents powered by ACP.
 (use-package agent-shell
     :ensure t
-    :ensure-system-package
-    ;; Add agent installation configs here
-    ((claude . "brew install claude-code")
-     (claude-code-acp . "npm install -g @zed-industries/claude-agent-acp"))
     :custom
     (agent-shell-anthropic-authentication
      (agent-shell-anthropic-make-authentication :login t)))
@@ -602,7 +559,8 @@
 ;; use-package (can use :custom and :bind to cleanup stuff).
 
 (setq inhibit-startup-screen t
-      initial-buffer-choice (f-join vk-home "projects" "ScoringEngine_vaibhav-dev" "justfile")
+      ;; On Linux, start on the project dashboard (see init-home.el).
+      initial-buffer-choice (if *is-a-linux* #'vk-home-buffer "~/projects/justfile")
       scroll-step 1
       display-time-default-load-average nil)
 
@@ -614,9 +572,6 @@
                '(pyright "^[[:blank:]]+\\(.+\\):\\([0-9]+\\):\\([0-9]+\\).*$" 1 2 3))
   (add-to-list 'compilation-error-regexp-alist 'pyright))
 
-(use-package ansi-color
-  :hook (compilation-filter . ansi-color-compilation-filter))
-
 (use-package magit
   :custom
   (magit-refresh-status-buffer nil))  ;; only automatically refresh the current
@@ -627,12 +582,13 @@
 (use-package forge :after magit)
 (setq auth-sources '("~/.authinfo"))
 (setq vc-handled-backends '(Git))
+(setq vc-follow-symlinks t)  ;; ~/.emacs.d and ~/projects/justfile are symlinks.
 (setq ghub-use-workaround-for-emacs-bug 'force)
 
 (use-package magit-delta
   :hook (magit-mode . magit-delta-mode))
 
 
-(message (format "Finished loading %s" (f-this-file)))
+(message "Finished loading %s" load-file-name)
 (provide 'init-main.el)
 ;;; init-main.el ends here
