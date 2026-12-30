@@ -125,8 +125,9 @@
   (server-start))
 (add-hook 'server-switch-hook #'raise-frame)
 
-(scroll-bar-mode 0)
-(tool-bar-mode 0)
+;; An Emacs built without a GUI (as in CI) has no scroll or tool bars.
+(when (fboundp 'scroll-bar-mode) (scroll-bar-mode 0))
+(when (fboundp 'tool-bar-mode) (tool-bar-mode 0))
 (tooltip-mode 0)
 (menu-bar-mode 0)
 (setq use-short-answers t)
