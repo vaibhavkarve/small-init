@@ -115,6 +115,15 @@
 
 ;; Fullscreen by default, as early as possible. This tiny window is not enough
 (add-to-list 'default-frame-alist '(fullscreen . maximized))
+;; On Linux the first window covers the whole screen. F11 toggles it.
+(when (eq system-type 'gnu/linux)
+  (add-to-list 'initial-frame-alist '(fullscreen . fullboth)))
+
+;; Let `e <file>' (see bin/e) open files in this Emacs.
+(require 'server)
+(unless (or noninteractive (server-running-p))
+  (server-start))
+(add-hook 'server-switch-hook #'raise-frame)
 
 (scroll-bar-mode 0)
 (tool-bar-mode 0)
@@ -560,7 +569,11 @@
 
 (setq inhibit-startup-screen t
       ;; On Linux, start on the project dashboard (see init-home.el).
-      initial-buffer-choice (if *is-a-linux* #'vk-home-buffer "~/projects/justfile")
+      initial-buffer-choice (cond ((seq-some (lambda (arg) (not (string-prefix-p "-" arg)))
+                                             (cdr command-line-args))
+                                   nil)  ;; Opened with a file: show just that.
+                                  (*is-a-linux* #'vk-home-buffer)
+                                  (t "~/projects/justfile"))
       scroll-step 1
       display-time-default-load-average nil)
 
